@@ -1,0 +1,391 @@
+WEBTRAK Project - Feature Documentation 
+1. USER MANAGEMENT 
+1.1 User Creation & Management 
+Who can create users: Only Admin (requires admin password in Authorization header) 
+Features: 
+• Create single user 
+//• Bulk upload users via Excel file 
+• View user by email or employee ID 
+User Types: EMPLOYEE, INTERN (maintain ENUM) 
+User Status: ACTIVE, INACTIVE (maintain ENUM) 
+1.2 User Roles & Permissions 
+Global Roles (system-wide): 
+• ADMIN: Full system access 
+• HR: Human Resources access 
+Project Roles (project-specific): 
+• MANAGER: Manages specific projects 
+Default Role: All users have ROLE_EMPLOYEE by default 
+Role Assignment Rules: 
+• Only ADMIN or HR can assign roles 
+• Only HR and ADMIN roles can be assigned via API 
+• Manager role is assigned automatically when user is allocated as manager to a project 
+1.3 User Profile Management 
+Self Profile: 
+• Users can view and update their own profile 
+• Can upload profile picture 
+Employee Profile (HR): 
+• HR can view all employee profiles with pagination 
+• HR can filter by: search term, user type, status 
+• HR can update employee profiles 
+• HR can view individual employee profile by employee ID 
+2. LEAVE MANAGEMENT 
+2.1 Leave Application 
+Who can apply: All employees 
+Leave Types:(ENUM) 
+• LEAVE: Regular leave 
+• WFH: Work from home 
+• COMP_OFF: Compensatory off 
+Rules: 
+• Employee applies for leave with from date, to date, and comments 
+• Comments cannot exceed 200 characters 
+• Half-day leave allowed only for single day 
+• Cannot apply if another pending/approved leave exists for same period 
+• WFH not allowed if employee is on bench (unless HR) 
+• Can attach reference file for leave approval 
+• Weekends are automatically excluded from leave count 
+• Leave balance must be sufficient (can borrow up to -3 days) 
+• Employee Can Update the Leave 
+2.2 Leave Approval Process 
+Two-Level Approval: 
+1. Project Manager Approval (per project): 
+• Each project manager must approve for their project 
+• Only managers of projects where employee is allocated can approve 
+• One approval per project is sufficient 
+2. HR Approval (final): 
+• Only HR can give final approval/rejection 
+• HR approval triggers leave deduction from balance 
+• HR can approve/reject even if managers haven't approved 
+Rules: 
+• Self-approval not allowed 
+• Cannot approve/reject same request twice by same person 
+• Rejection requires a message 
+• If HR rejects, no one else can approve (except HR can change it) 
+• Managers can only approve/reject, final status change is HR's authority 
+• Auto-approval by default if manager doesn't approve by 12 PM on leave start date 
+2.3 Leave Balance & Transactions 
+Leave Balance Structure: 
+• Primary Leave: Earned monthly (1.5 days per month for first 7 months) 
+• Secondary Leave: Earned monthly (1.5 days per month for last 5 months) 
+• Carry Forward: From previous year's primary leave (in January) 
+Leave Deduction Rules: 
+• Primary leave deducted first, then secondary 
+• Half-day = 0.5 deduction 
+• Full day = 1.0 deduction 
+• Weekends excluded automatically 
+Leave Awarding:Interns 
+• Only Admin can award leaves (requires admin password) 
+• Awarded leaves go to secondary leave balance 
+Monthly Leave Addition: 
+• Automatic cron job runs on 1st of every month 
+• Adds 1.5 days to primary (Jan-Jul) or secondary (Aug-Dec) 
+•  don't get monthly leaves 
+• Carry forward happens in January 
+2.4 Leave Summary & Reports 
+Who can view: HR only 
+Features: 
+• View leave summary with pagination 
+• Filter by: user type, search term, year, month 
+• Shows leave details for employees with negative balance 
+3. TIME LOGGING 
+3.1 Time Log Entry 
+Who can log: Employees themselves 
+Rules: 
+• Can log time only for projects they are allocated to 
+• Logged hours must be between 0 and 3 hours per entry 
+• Cannot log time beyond allocation end date 
+• Status starts as "SUBMITTED" 
+• Can add description for each time log entry 
+3.2 Time Log Viewing 
+Who can view: 
+• Employee can view their own time logs 
+• Manager can view time logs of employees under them 
+• HR can view all time logs 
+Features: 
+• View time logs by date and user 
+• View time logs by project and date range 
+• Pagination supported 
+• Shows total hours logged per day 
+3.3 Time Log Approval 
+Who can approve: Project Manager only 
+Rules: 
+• Only project manager of that specific project can approve/reject 
+• Can approve/reject single entry or batch by date range 
+• Statuses: SUBMITTED, APPROVED, REJECTED 
+• Employee can edit their own time log if status is SUBMITTED 
+• Employee can delete their own time log 
+3.4 Time Log Reports 
+Who can export: HR and Managers 
+Features: 
+• Export time logs to Excel 
+• Filter by project, employee, date range 
+• Managers can export only for their projects 
+• HR can export for all projects 
+4. PROJECT MANAGEMENT 
+4.1 Project Creation 
+Who can create: ADMIN or HR 
+Project Types: CLIENT, IN_HOUSE, STAFFING 
+Rules: 
+• Project code must be unique 
+• Project name must be unique 
+• Can create single or bulk projects 
+4.2 Project Viewing 
+All Projects (HR only): 
+• HR can view all projects with pagination 
+• Can search by project code or name 
+• Can view project details by project code 
+Manager Projects: 
+• Managers can view projects they manage 
+• Shows employees allocated to each project 
+User Projects: 
+• Employees can view projects assigned to them 
+5. ALLOCATION MANAGEMENT 
+5.1 Employee Allocation 
+Who can allocate: HR 
+Allocation Types: 
+• FULL_TIME: Full-time allocation 
+• PART_TIME: Part-time allocation 
+• STAFFING: For staffing projects only 
+• LOCKED: Locked allocation (cannot be deleted before locked-in date) 
+Rules: 
+• End date must be after start date 
+• Cannot have duplicate active allocation for same user-project combination 
+• Maximum 8 hours per day allocation 
+• Can specify allocation role (PM, DM, AM, etc.) 
+• If marked as manager, automatically assigns MANAGER role to user for that project 
+• STAFFING allocation type only for STAFFING projects 
+• STAFFING projects can only have STAFFING or LOCKED allocations 
+• Automatically creates/updates BENCH allocation when other allocations change 
+5.2 Allocation Viewing 
+HR View: 
+• HR can view all allocations with pagination 
+• Can filter by: project code, user email, allocation type, role, search term 
+• Shows employee count and capacity per week for projects 
+• Shows project count and capacity per week for users 
+User View: 
+• Employees can view their own allocations 
+Forecasting: 
+• HR can view allocations expiring in next N days 
+• Helps in resource planning 
+5.3 Allocation Updates 
+Who can update: HR 
+Rules: 
+• Update creates new allocation and deactivates old one 
+• Cannot update locked allocation before locked-in date 
+• When updating, start date is set to today 
+• If role was PM/DM/AM and allocation deleted, manager role is unassigned 
+6. USER REQUESTS (LEAVE/WFH/COMP_OFF) 
+6.1 Request Creation 
+Who can create: All employees 
+Request Types: LEAVE, WFH, COMP_OFF 
+Rules: 
+• Can attach reference file 
+• Comments required 
+• Date range validation 
+• Cannot overlap with existing pending/approved requests 
+• For COMP_OFF, must provide comp-off details 
+• Email notification sent to managers And HR 
+6.2 Request Viewing 
+Employee View: 
+• Can view own requests 
+• Filter by date range and request type 
+Manager View: 
+• Can view requests of employees under them 
+• Filter by date range and request type 
+HR View: 
+• Can view all requests 
+• Can filter by created date, leave from date, date range 
+• Can view requests for specific date 
+6.3 Request Approval/Rejection 
+Who can approve/reject: 
+• Project Managers (for their projects) 
+• HR (final approval) 
+Rules: 
+• Self-approval not allowed 
+• Cannot approve/reject same request twice 
+• Rejection requires message 
+• HR has final authority 
+• If HR rejects, no one else can change it (except HR) 
+• Managers approve per project (one approval per project sufficient) 
+• HR approval triggers leave deduction (for LEAVE type) 
+• If HR rejects after approval, leave is reverted 
+6.4 Request Updates 
+Who can update: Employee (own requests only) 
+Rules: 
+• Can update only own pending requests 
+• Can update dates, comments, half-day flag 
+• Can update reference file 
+• Cannot overlap with other pending requests 
+6.5 Request Deletion 
+Who can delete: Employee (own requests) or HR 
+Rules: 
+• Can delete only pending requests 
+• Cannot delete if already approved/rejected 
+• HR can delete any request 
+7. REPORTS & EXPORTS 
+7.1 Time Log Reports 
+Manager Reports: 
+• Managers can view time logs for their projects 
+• Filter by project, employee, date range 
+Export to Excel: 
+• HR and Managers can export time logs 
+• Includes: date, employee, project, allocated hours, logged hours 
+7.2 Leave Reports 
+Leave Summary: 
+• HR can view leave summary 
+• Filter by user type, year, month 
+• Shows LOP details 
+Leave Import: 
+• Admin can import leave data from Excel 
+7.3 Allocation Reports 
+Allocation Export: 
+• Can export allocation data 
+Allocation Import: 
+• Admin can import allocations from Excel 
+8. SCHEDULED JOBS (CRON) 
+8.1 Monthly Leave Addition 
+Schedule: 1st of every month at 12:00 AM 
+Function: Adds 1.5 days to primary (Jan-Jul) or secondary (Aug-Dec) leave balance 
+Rules: 
+• Interns don't get leaves 
+• Carry forward happens in January 
+• Handles negative balances 
+8.2 Auto Leave Approval 
+Schedule: Daily at 12:00 PM 
+Function: Auto-approves leave if manager hasn't approved by 12 PM on leave start date 
+Rules: 
+• Only for LEAVE and WFH requests 
+• Only for requests starting today 
+• Creates APPROVED_BY_DEFAULT tracking entry 
+8.3 Leave Approval Reminders 
+Schedule: Daily at 11:45 AM and 11:30 AM 
+Function: Sends email reminders to pending managers 
+Rules: 
+• Only for requests starting today 
+• Only to managers who haven't approved 
+8.4 Allocation Deallocation 
+Schedule: Daily at 12:00 AM 
+Function: Deactivates allocations where end date has passed 
+Rules: 
+• Only deactivates, doesn't delete 
+• Automatically recomputes BENCH allocation 
+8.5 Time Log Default Notifications 
+Schedule: Every 3 days at 12:00 AM 
+Function: Sends email to employees who haven't logged enough hours 
+Rules: 
+• Checks last 3 working days 
+• Only for IN_HOUSE projects 
+• Sends to employee and manager 
+9.2 Authorization Rules 
+HR Role: 
+• Can view all projects 
+• Can view all allocations 
+• Can view all employee profiles 
+• Can view all time logs 
+• Can view all user requests 
+• Can approve/reject any request 
+• Can export reports 
+Manager Role: 
+• Can view projects they manage 
+• Can view employees under them 
+• Can approve/reject requests for their employees 
+• Can approve/reject time logs for their projects 
+• Can view time logs for their projects 
+Employee Role: 
+• Can view own profile 
+• Can view own time logs 
+• Can view own requests 
+• Can create time logs 
+• Can create requests 
+• Can update own profile 
+Admin Role: 
+• All HR permissions 
+• Can create/update users 
+• Can award leaves 
+• Can bulk upload data 
+10. EMAIL NOTIFICATIONS 
+10.1 Notification Types 
+• Leave Request Created: Sent to managers when employee applies 
+• Leave Approved/Rejected: Sent to employee when request is acted upon 
+• Leave Reminder: Sent to managers for pending approvals 
+• Time Log Default: Sent to employees who haven't logged hours 
+10.2 Notification Service Architecture 
+Notification Delivery: Kafka-based asynchronous notification service 
+Features: 
+• All notifications are published to Kafka topics 
+• Asynchronous processing for better performance 
+• Scalable notification handling 
+• Reliable message delivery 
+Kafka Topics: 
+• Separate topics for different notification types 
+• Topic-based routing for notification consumers 
+• Supports multiple notification channels (email, SMS, etc.) 
+Rules: 
+• Notifications are queued in Kafka for processing 
+• Notification consumers handle message delivery 
+• Failed notifications can be retried 
+• Supports event-driven notification architecture 
+10.3 Email Rules 
+• All notifications sent via SMTP (Gmail) 
+• BCC to abc@webknot.in for leave requests 
+• From address: abc@webknot.in 
+• Email notifications are triggered via Kafka notification service 
+11. FILE STORAGE 
+11.1 File Upload 
+Storage: Local / Cloud (e.g., Cloudinary) 
+File Types: Profile pictures, leave approval documents 
+Rules: 
+• Max file size: 10MB 
+• Files stored with timestamp prefix 
+• Public URLs generated for access 
+12. DATA VALIDATION RULES 
+12.1 General Rules 
+• Date ranges: End date must be after start date 
+• Comments: Max 200 characters for leave requests 
+• Hours: Time log hours between 0 and 3 
+• Allocation: Max 8 hours per day 
+• Leave balance: Can borrow up to -3 days 
+12.2 Business Rules 
+• Cannot have overlapping active allocations for same user-project 
+• Cannot apply leave if already has pending/approved leave for same period 
+• Cannot log time for unallocated projects 
+• Cannot log time beyond allocation end date 
+• WFH not allowed if on bench (unless HR) 
+13. BENCH MANAGEMENT 
+13.1 Bench Allocation 
+Automatic: System automatically manages BENCH allocation 
+Rules: 
+• BENCH allocation is computed automatically 
+• Updated when other allocations are added/updated/deleted 
+• Ensures employee always has allocation (either project or BENCH) 
+14. PROJECT TYPES & ALLOCATION RULES 
+14.1 Project Types 
+• CLIENT: Client projects 
+• IN_HOUSE: Internal projects 
+• STAFFING: Staffing projects 
+14.2 Allocation Type Rules 
+• STAFFING allocation type only for STAFFING projects 
+• STAFFING projects can only have STAFFING or LOCKED allocations 
+• LOCKED allocations cannot be deleted before locked-in date 
+15. LEAVE MAPPING & BALANCE TRACKING 
+15.1 Leave Mapping Structure 
+Monthly Tracking: Separate leave mapping for each month 
+Fields: 
+• Primary Leave 
+• Secondary Leave 
+• Carry Forward 
+Balance Calculation: Primary + Secondary = Total Balance 
+15.2 Leave Transaction History 
+• All leave deductions and awards are tracked 
+• Shows date-wise transaction history 
+• Can revert transactions if request is rejected after approval 
+16 Swagger and Postman Collection 
+SUMMARY OF KEY RULES 
+1. Leave Approval: Manager approval per project → HR final approval 
+2. Time Log Approval: Only project manager can approve 
+3. Allocation: Only HR can create/update allocations 
+4. User Management: Only Admin can create/update users 
+5. Role Assignment: Only Admin/HR can assign roles 
+6. Self-Operations: Users can only modify their own data (except managers for their team) 
+7. Auto-Approval: Leave auto-approved if manager doesn't act by 12 PM 
+8. Bench Restriction: WFH not allowed if on bench 
+9. Leave Balance: Can borrow up to -3 days maximum 

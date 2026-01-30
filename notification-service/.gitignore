@@ -1,0 +1,14 @@
+# Local configuration files
+application-local.yml
+
+# IDE
+.idea/
+*.iml
+
+# Logs
+*.log
+
+# Compiled
+target/
+*.class
+

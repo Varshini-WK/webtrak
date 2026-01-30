@@ -1,0 +1,11 @@
+# Example local configuration file
+# Copy this to application-local.yml and add your actual password
+# DO NOT commit application-local.yml to version control
+
+spring:
+  mail:
+    password: your-actual-email-password-here
+
+# Note: Use Gmail App Password, not your regular Gmail password
+# Generate at: https://myaccount.google.com/apppasswords
+
